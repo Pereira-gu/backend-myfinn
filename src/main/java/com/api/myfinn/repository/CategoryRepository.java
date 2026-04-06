@@ -8,6 +8,6 @@ import java.util.List;
 import java.util.UUID;
 
 @Repository
-public class CategoryRepository extends JpaRepository<Category, UUID> {
-    List<Category> findByUserId(UUID, userId);
+public interface CategoryRepository extends JpaRepository<Category, UUID> {
+    List<Category> findByUserId(UUID userId);
 }
