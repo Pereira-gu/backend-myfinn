@@ -9,5 +9,5 @@ import java.util.UUID;
 
 @Repository
 public interface CategoryRepository extends JpaRepository<Category, UUID> {
-    List<Category> findByUserId(UUID userId);
+    List<Category> findByUserIdAndActiveTrue(UUID userId);
 }

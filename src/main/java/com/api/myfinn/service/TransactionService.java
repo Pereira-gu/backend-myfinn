@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -41,7 +42,7 @@ public class TransactionService {
     }
 
     public List<TransactionResponseDTO> getUserTransactions(User loggedUser) {
-        List<Transaction> transactions = transactionRepository.findByUserId(loggedUser.getId());
+        List<Transaction> transactions = transactionRepository.findByUserIdAndActiveTrue(loggedUser.getId());
         return transactions.stream()
                 .map(this::convertToResponseDTO)
                 .collect(Collectors.toList());
@@ -58,5 +59,32 @@ public class TransactionService {
                 transaction.getCategory().getId(),
                 transaction.getCategory().getName()
         );
+    }
+
+    public TransactionResponseDTO updateTransaction(UUID id, TransactionRequestDTO data, User loggedUser) {
+        Transaction transaction = transactionRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Transação não encontrada."));
+        if (!transaction.getUser().getId().equals(loggedUser.getId())) {
+            throw new IllegalArgumentException("Você não tem permissão para editar esta transação.");
+        }
+        Category category = categoryRepository.findById(data.categoryId())
+                .orElseThrow(() -> new IllegalArgumentException("Categoria não encontrada."));
+        transaction.setDescription(data.description());
+        transaction.setValueCents(data.valueCents());
+        transaction.setType(data.type());
+        transaction.setDate(data.date());
+        transaction.setIsPaid(data.isPaid());
+        transaction.setCategory(category);
+        return convertToResponseDTO(transactionRepository.save(transaction));
+    }
+
+    public void softDeleteTransaction(UUID id, User loggedUser) {
+        Transaction transaction = transactionRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Transação não encontrada."));
+        if (!transaction.getUser().getId().equals(loggedUser.getId())) {
+            throw new IllegalArgumentException("Você não tem permissão para excluir esta transação.");
+        }
+        transaction.setActive(false);
+        transactionRepository.save(transaction);
     }
 }

@@ -11,6 +11,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/categories")
@@ -36,5 +37,25 @@ public class CategoryController {
     ) {
         List<CategoryResponseDTO> categories = categoryService.getUserCategories(loggedUser);
         return ResponseEntity.ok(categories);
+    }
+    // ROTA PARA EDITAR CATEGORIA
+    @PutMapping("/{id}")
+    public ResponseEntity<CategoryResponseDTO> updateCategory(
+            @PathVariable UUID id,
+            @RequestBody @Valid CategoryRequestDTO data,
+            @AuthenticationPrincipal User loggedUser
+    ) {
+        CategoryResponseDTO updatedCategory = categoryService.updateCategory(id, data, loggedUser);
+        return ResponseEntity.ok(updatedCategory);
+    }
+
+    // ROTA PARA EXCLUIR CATEGORIA (SOFT DELETE)
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteCategory(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal User loggedUser
+    ) {
+        categoryService.softDeleteCategory(id, loggedUser);
+        return ResponseEntity.noContent().build();
     }
 }
