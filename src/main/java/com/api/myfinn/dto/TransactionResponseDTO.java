@@ -11,6 +11,8 @@ public record TransactionResponseDTO(
         LocalDateTime date,
         Boolean isPaid,
         UUID categoryId,
-        String categoryName
-) {
-}
+        String categoryName,
+        String paymentMethod,
+        Integer installments,
+        Boolean isRecurring
+) {}

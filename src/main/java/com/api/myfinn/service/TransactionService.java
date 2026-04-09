@@ -10,9 +10,18 @@ import com.api.myfinn.repository.TransactionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import com.api.myfinn.dto.DashboardResponseDTO;
+import java.time.YearMonth;
+import java.time.LocalDateTime;
 
 @Service
 public class TransactionService {
@@ -41,11 +50,33 @@ public class TransactionService {
         return convertToResponseDTO(savedTransaction);
     }
 
-    public List<TransactionResponseDTO> getUserTransactions(User loggedUser) {
-        List<Transaction> transactions = transactionRepository.findByUserIdAndActiveTrue(loggedUser.getId());
-        return transactions.stream()
-                .map(this::convertToResponseDTO)
-                .collect(Collectors.toList());
+    public DashboardResponseDTO getDashboardData(User loggedUser, int month, int year, int page, int size) {
+        YearMonth yearMonth = YearMonth.of(year, month);
+        LocalDateTime startDate = yearMonth.atDay(1).atStartOfDay();
+        LocalDateTime endDate = yearMonth.atEndOfMonth().atTime(23, 59, 59);
+
+        List<Transaction> allMonthTransactions = transactionRepository.findByUserIdAndActiveTrueAndDateBetween(loggedUser.getId(), startDate, endDate);
+        int income = allMonthTransactions.stream().filter(t -> t.getType().equals("income")).mapToInt(Transaction::getValueCents).sum();
+        int outcome = allMonthTransactions.stream().filter(t -> t.getType().equals("outcome")).mapToInt(Transaction::getValueCents).sum();
+        int balance = income - outcome;
+
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Transaction> pagedTransactions = transactionRepository.findByUserIdAndActiveTrueAndDateBetweenOrderByDateDesc(loggedUser.getId(), startDate, endDate, pageable);
+
+        Page<TransactionResponseDTO> transactionsPage = pagedTransactions.map(this::convertToResponseDTO);
+
+        return new DashboardResponseDTO(income, outcome, balance, transactionsPage);
+    }
+
+    public void togglePaymentStatus(UUID id, User loggedUser) {
+        Transaction transaction = transactionRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Transação não encontrada."));
+        if (!transaction.getUser().getId().equals(loggedUser.getId())) {
+            throw new IllegalArgumentException("Permissão negada.");
+        }
+
+        transaction.setIsPaid(!transaction.getIsPaid());
+        transactionRepository.save(transaction);
     }
 
     private TransactionResponseDTO convertToResponseDTO(Transaction transaction) {

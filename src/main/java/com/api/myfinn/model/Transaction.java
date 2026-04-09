@@ -47,4 +47,12 @@ public class Transaction {
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
 
+    @Column(name = "payment_method", nullable = false)
+    private String paymentMethod;
+
+    @Column(name = "installments", nullable = false)
+    private Integer installments = 1;
+
+    @Column(name = "is_recurring", nullable = false)
+    private Boolean isRecurring = false;
 }
