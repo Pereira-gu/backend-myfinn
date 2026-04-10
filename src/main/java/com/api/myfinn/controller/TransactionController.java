@@ -12,7 +12,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -22,31 +21,40 @@ public class TransactionController {
     @Autowired
     private TransactionService transactionService;
 
-    @PostMapping
-    public ResponseEntity<TransactionResponseDTO> createTransaction(
-            @RequestBody @Valid TransactionRequestDTO data,
-            @AuthenticationPrincipal User loggedUser
-    ) {
-        TransactionResponseDTO createdTransaction = transactionService.createTransaction(data, loggedUser);
-        return ResponseEntity.ok(createdTransaction);
-    }
 
     @GetMapping("/dashboard")
     public ResponseEntity<DashboardResponseDTO> getDashboard(
             @RequestParam(required = false) Integer month,
             @RequestParam(required = false) Integer year,
-            @RequestParam(defaultValue = "0") int page, // Começa na página 0
-            @RequestParam(defaultValue = "5") int size, // Vamos pedir 5 transações por página
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size,
             @AuthenticationPrincipal User loggedUser
     ) {
         if (month == null) month = LocalDate.now().getMonthValue();
         if (year == null) year = LocalDate.now().getYear();
 
+        transactionService.checkAndCreateRecurring(loggedUser, month, year);
         DashboardResponseDTO dashboardData = transactionService.getDashboardData(loggedUser, month, year, page, size);
         return ResponseEntity.ok(dashboardData);
     }
 
-    // Rota rápida que apenas muda o status da transação
+    @PostMapping
+    public ResponseEntity<TransactionResponseDTO> createTransaction(
+            @RequestBody @Valid TransactionRequestDTO data,
+            @AuthenticationPrincipal User loggedUser
+    ) {
+        return ResponseEntity.ok(transactionService.createTransaction(data, loggedUser));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<TransactionResponseDTO> updateTransaction(
+            @PathVariable UUID id,
+            @RequestBody @Valid TransactionRequestDTO data,
+            @AuthenticationPrincipal User loggedUser
+    ) {
+        return ResponseEntity.ok(transactionService.updateTransaction(id, data, loggedUser));
+    }
+
     @PatchMapping("/{id}/pay")
     public ResponseEntity<Void> togglePaymentStatus(
             @PathVariable UUID id,
@@ -54,15 +62,6 @@ public class TransactionController {
     ) {
         transactionService.togglePaymentStatus(id, loggedUser);
         return ResponseEntity.noContent().build();
-    }
-    @PutMapping("/{id}")
-    public ResponseEntity<TransactionResponseDTO> updateTransaction(
-            @PathVariable UUID id, // Pega o ID que vem na URL
-            @RequestBody @Valid TransactionRequestDTO data,
-            @AuthenticationPrincipal User loggedUser
-    ) {
-        TransactionResponseDTO updatedTransaction = transactionService.updateTransaction(id, data, loggedUser);
-        return ResponseEntity.ok(updatedTransaction);
     }
 
     @DeleteMapping("/{id}")

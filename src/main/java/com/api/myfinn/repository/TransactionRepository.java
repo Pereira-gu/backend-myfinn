@@ -14,4 +14,7 @@ import java.util.UUID;
 public interface TransactionRepository extends JpaRepository<Transaction, UUID> {
     List<Transaction> findByUserIdAndActiveTrueAndDateBetween(UUID userId, LocalDateTime startDate, LocalDateTime endDate);
     Page<Transaction> findByUserIdAndActiveTrueAndDateBetweenOrderByDateDesc(UUID userId, LocalDateTime startDate, LocalDateTime endDate, Pageable pageable);
+
+    boolean existsByUserIdAndIsRecurringTrueAndDateBetween(UUID userId, LocalDateTime startDate, LocalDateTime endDate);
+    List<Transaction> findByUserIdAndActiveTrueAndIsRecurringTrueAndDateBetween(UUID userId, LocalDateTime startDate, LocalDateTime endDate);
 }
